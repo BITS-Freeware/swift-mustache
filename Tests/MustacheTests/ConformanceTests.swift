@@ -18,7 +18,20 @@ final class ConformanceTests: XCTestCase {
     /// Which cases are expected to pass right now. Empty: none (M0).
     /// M3: interpolation, sections, inverted, comments, delimiters.
     /// M4: partials. M5: ~lambdas, ~inheritance, ~dynamic-names.
-    static let expectedPassing: [String: Set<String>] = [:]
+    static let expectedPassing: [String: Set<String>] = [
+        "interpolation": ["*"],
+        "sections": ["*"],
+        "inverted": ["*"],
+        "comments": ["*"],
+        // All delimiters cases except the two that use partials (M4).
+        "delimiters": [
+            "Pair Behavior", "Special Characters", "Sections", "Inverted Sections",
+            "Surrounding Whitespace", "Outlying Whitespace (Inline)",
+            "Standalone Tag", "Indented Standalone Tag", "Standalone Line Endings",
+            "Standalone Without Previous Line", "Standalone Without Newline",
+            "Pair with Padding",
+        ],
+    ]
 
     /// Swift equivalents of the lambda cases, keyed by test name, then by
     /// the name the case's data uses for the lambda. Filled in M5.
@@ -52,10 +65,10 @@ final class ConformanceTests: XCTestCase {
         }
     }
 
-    /// Renders one spec case. In M0 this throws notImplemented; from M3 on
-    /// it calls the real library API.
+    /// Renders one spec case through the real library API.
     private static func render(_ c: SpecCase) throws -> String {
-        throw MustacheError.notImplemented("rendering (M3)")
+        let template = try Template.parse(c.template)
+        return try template.render(data: c.data)
     }
 
     func testConformance() throws {

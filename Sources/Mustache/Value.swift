@@ -80,8 +80,24 @@ public enum ValueBuilder {
     /// - anything else → its `String(describing:)` as `.string`
     public static func build(_ any: Any) -> Value {
         if let s = any as? String { return .string(s) }
+        // Numbers and booleans. On macOS a Swift Bool and a JSON boolean both
+        // bridge to a CFBoolean NSNumber, while a JSON integer bridges to a
+        // plain NSNumber. `as? Bool` succeeds for integer NSNumbers too (1 →
+        // true), so we must detect the CFBoolean singletons first to tell a
+        // real boolean from a 0/1 integer. `kCFBooleanTrue`/`kCFBooleanFalse`
+        // are the two CFBoolean singletons and are available on Linux too.
+        if let n = any as? NSNumber {
+            if n === kCFBooleanTrue { return .bool(true) }
+            if n === kCFBooleanFalse { return .bool(false) }
+            let type = String(cString: n.objCType)
+            let isInt = type == "c" || type == "i" || type == "s" || type == "l"
+                || type == "q" || type == "C" || type == "I" || type == "S"
+                || type == "L" || type == "Q"
+            return .number(isInt ? Double(n.intValue) : n.doubleValue)
+        }
+        // Non-NSNumber booleans (e.g. a Swift Bool on Linux).
         if let b = any as? Bool { return .bool(b) }
-        // Swift integer types first (reliable on Linux and macOS).
+        // Swift integer types (reliable on Linux and macOS).
         if let i = any as? Int { return .number(Double(i)) }
         if let i = any as? Int32 { return .number(Double(i)) }
         if let i = any as? Int64 { return .number(Double(i)) }
@@ -94,14 +110,6 @@ public enum ValueBuilder {
         if let i = any as? UInt8 { return .number(Double(i)) }
         if let d = any as? Double { return .number(d) }
         if let f = any as? Float { return .number(Double(f)) }
-        // NSNumber last: covers numbers coming from JSON or Obj-C bridging.
-        if let n = any as? NSNumber {
-            let type = String(cString: n.objCType)
-            let isInt = type == "c" || type == "i" || type == "s" || type == "l"
-                || type == "q" || type == "C" || type == "I" || type == "S"
-                || type == "L" || type == "Q"
-            return .number(isInt ? Double(n.intValue) : n.doubleValue)
-        }
         if (any as? NSNull) != nil { return .null }
         if let arr = any as? [Any] { return .list(arr.map { build($0) }) }
         if let dict = any as? [String: Any] {

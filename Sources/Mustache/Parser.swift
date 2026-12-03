@@ -189,25 +189,38 @@ private struct ParseState {
 
                 // Standalone-line rule: a tag whose line contains only
                 // whitespace (and the tag) drops the whole line.
+                //
+                // `chars` is [Character], so a CRLF is a single grapheme
+                // cluster (not == "\n"). A line ending is any of "\n", "\r\n"
+                // or "\r".
+                func isLineEnding(_ c: Character) -> Bool {
+                    c == "\n" || c == "\r\n" || c == "\r"
+                }
                 var lineStart = tagStart
-                while lineStart > 0 && chars[lineStart - 1] != "\n" { lineStart -= 1 }
+                while lineStart > 0 && !isLineEnding(chars[lineStart - 1]) { lineStart -= 1 }
                 let before = String(chars[lineStart..<tagStart])
+                // `before` holds the line content before the tag on the same
+                // line; it never contains a line ending (lineStart is right
+                // after the last one).
                 let beforeIsWS = before.allSatisfy { $0 == " " || $0 == "\t" }
                 var j = i
                 var afterIsWS = true
-                while j < chars.count && chars[j] != "\n" && chars[j] != "\r" {
+                while j < chars.count && !isLineEnding(chars[j]) {
                     if chars[j] != " " && chars[j] != "\t" { afterIsWS = false; break }
                     j += 1
                 }
                 let atEnd = j >= chars.count
                 let standalone = beforeIsWS && afterIsWS
-                    && (at("\n") || at("\r\n") || atEnd) && tag.standaloneEligible
+                    && (at("\n") || at("\r\n") || at("\r") || atEnd) && tag.standaloneEligible
 
                 if standalone {
                     if lineStart > textStart {
                         nodes.append(.text(String(chars[textStart..<lineStart])))
                     }
-                    if at("\r\n") { i += 2 } else if at("\n") { i += 1 }
+                    // Consume the tag's own line ending (if any) so the whole
+                    // standalone line is dropped. Each line ending is a single
+                    // Character in `chars` (a CRLF is one grapheme cluster).
+                    if at("\r\n") || at("\n") || at("\r") { i += 1 }
                 } else {
                     if tagStart > textStart {
                         nodes.append(.text(String(chars[textStart..<tagStart])))
