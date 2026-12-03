@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M5 (optional modules: lambdas, inheritance, dynamic names).
-- **Last done:** M4 partials (2026-12-03): `PartialResolver` (dictionary/folder/closure), standalone indentation (reindent, trailing-newline safe), recursion with a depth limit (100). All 12 `partials.json` cases pass; conformance 134/194 (the 60 remaining are M5 optional modules, listed as expected failures).
-- **Next step:** M5 lambdas first: a lambda value that receives the raw section text and returns rendered output; then inheritance (blocks/parents) and dynamic names.
+- **Last done:** M5 lambdas (2026-12-03): lambda values re-parse their output — interpolation lambdas against the default `{{ }}` delimiters, section lambdas against the current delimiters; escaped interpolation escapes the whole rendered result. All 10 `~lambdas.json` cases pass; conformance 144/194 (the 50 remaining are inheritance + dynamic names, listed as expected failures).
+- **Next step:** M5 inheritance: `{{<name}}` (parent/include) and `{{$block}}...{{/block}}` blocks, then dynamic names (`{{>*name}}` / `{{>**name}}`).
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
