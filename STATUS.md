@@ -17,3 +17,4 @@
 - 2026-12-03: M2 — Value.swift (value model, isFalsey, renderText, ValueBuilder, Equatable), Context.swift (stack, dotted lookup, implicit iterator) and ValueTests (37 tests); check green locally.
 - 2026-12-03: M3 — Renderer.swift (interpolation, sections, inverted sections, comments, set delimiters) and the standalone-line rule for LF/CRLF/CR; all 5 core spec files pass, conformance 122/194; check green locally.
 - 2026-12-03: M4 — Partials.swift (PartialResolver: dictionary/folder/closure) and partial rendering in Render.swift (standalone indentation via reindent, recursion depth limit 100); all 12 partials.json cases pass, conformance 134/194; check green locally.
+- 2026-12-03: fixed Linux CI build — `kCFBooleanTrue`/`kCFBooleanFalse` are macOS-only; detect a CFBoolean NSNumber by `CFGetTypeID(n) == CFBooleanGetTypeID()` (portable to Linux corelibs).
