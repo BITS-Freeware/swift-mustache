@@ -8,6 +8,8 @@ public enum MustacheError: Error, CustomStringConvertible, Equatable {
     case notImplemented(String)
     /// A template or tag is malformed. `position` is 1-based line and column.
     case parse(String, line: Int, column: Int)
+    /// A partial recursed deeper than the allowed limit.
+    case recursionTooDeep(limit: Int)
 
     public var description: String {
         switch self {
@@ -15,6 +17,8 @@ public enum MustacheError: Error, CustomStringConvertible, Equatable {
             return "not implemented yet: \(what)"
         case .parse(let message, let line, let column):
             return "parse error at line \(line), column \(column): \(message)"
+        case .recursionTooDeep(let limit):
+            return "partial recursion exceeded the depth limit of \(limit)"
         }
     }
 }

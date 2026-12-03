@@ -23,6 +23,7 @@ final class ConformanceTests: XCTestCase {
         "sections": ["*"],
         "inverted": ["*"],
         "comments": ["*"],
+        "partials": ["*"],
         // All delimiters cases except the two that use partials (M4).
         "delimiters": [
             "Pair Behavior", "Special Characters", "Sections", "Inverted Sections",
@@ -68,7 +69,8 @@ final class ConformanceTests: XCTestCase {
     /// Renders one spec case through the real library API.
     private static func render(_ c: SpecCase) throws -> String {
         let template = try Template.parse(c.template)
-        return try template.render(data: c.data)
+        let partials = PartialResolver.dictionary(c.partials)
+        return try template.render(data: c.data, partials: partials)
     }
 
     func testConformance() throws {

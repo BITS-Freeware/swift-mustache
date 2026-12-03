@@ -82,7 +82,7 @@ final class ParserTests: XCTestCase {
     func testPartial() throws {
         XCTAssertEqual(
             try parse("{{>header}}"),
-            [.partial(name: "header", line: 1, column: 1)]
+            [.partial(name: "header", indent: "", line: 1, column: 1)]
         )
     }
 
@@ -103,7 +103,7 @@ final class ParserTests: XCTestCase {
                 .text("b"),
                 .section(name: "y", inverted: false, body: [.text("c")], line: 1, column: 8),
                 .text("d"),
-                .partial(name: "f", line: 1, column: 28),
+                .partial(name: "f", indent: "", line: 1, column: 28),
             ]
         )
     }

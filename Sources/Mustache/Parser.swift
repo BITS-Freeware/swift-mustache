@@ -231,7 +231,10 @@ private struct ParseState {
                 case .variable(let name, let escaped, let line, let column):
                     nodes.append(.variable(name: name, escaped: escaped, line: line, column: column))
                 case .partial(let name, let line, let column):
-                    nodes.append(.partial(name: name, line: line, column: column))
+                    // When the partial is standalone, remember its line's
+                    // leading whitespace so the renderer can re-indent the
+                    // partial's source (the spec's "Standalone Indentation").
+                    nodes.append(.partial(name: name, indent: standalone ? before : "", line: line, column: column))
                 case .comment:
                     break
                 case .setDelimiters(let o, let c):
