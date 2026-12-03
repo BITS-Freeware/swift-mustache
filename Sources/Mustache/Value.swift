@@ -81,19 +81,20 @@ public enum ValueBuilder {
     public static func build(_ any: Any) -> Value {
         if let s = any as? String { return .string(s) }
         // Numbers and booleans. A Swift Bool and a JSON boolean both bridge
-        // to a CFBoolean NSNumber, while a JSON integer bridges to a plain
-        // NSNumber. `as? Bool` succeeds for integer NSNumbers too (1 → true),
-        // so detect the CFBoolean by its CoreFoundation type ID first —
-        // portable across macOS and Linux, where the `kCFBooleanTrue`/
-        // `kCFBooleanFalse` globals are not exposed to Swift.
+        // to a CFBoolean NSNumber whose objCType is "c" (signed char), while
+        // a JSON integer bridges to a wider type ("q" on macOS, "q"/"l" on
+        // Linux). `as? Bool` alone is unreliable — it also succeeds for 0/1
+        // integer NSNumbers on macOS — so detect the CFBoolean by its char
+        // objCType. This is portable: the `kCFBooleanTrue`/`kCFBooleanFalse`
+        // globals and `CFGetTypeID` are not exposed to Swift on Linux.
         if let n = any as? NSNumber {
-            if CFGetTypeID(n) == CFBooleanGetTypeID() {
+            let type = String(cString: n.objCType)
+            if type == "c" || type == "C" {
                 return .bool(n.boolValue)
             }
-            let type = String(cString: n.objCType)
-            let isInt = type == "c" || type == "i" || type == "s" || type == "l"
-                || type == "q" || type == "C" || type == "I" || type == "S"
-                || type == "L" || type == "Q"
+            let isInt = type == "i" || type == "s" || type == "l"
+                || type == "q" || type == "I" || type == "S" || type == "L"
+                || type == "Q"
             return .number(isInt ? Double(n.intValue) : n.doubleValue)
         }
         // Non-NSNumber booleans (e.g. a Swift Bool on Linux).
