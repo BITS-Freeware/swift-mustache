@@ -49,6 +49,24 @@ public enum Value {
     }
 }
 
+extension Value: Equatable {
+    /// Structural equality. Lambdas are opaque closures, so two lambdas are
+    /// always considered equal; this is fine for tests and for any equality
+    /// the library needs (the conformance harness compares rendered text).
+    public static func == (lhs: Value, rhs: Value) -> Bool {
+        switch (lhs, rhs) {
+        case (.string(let a), .string(let b)): return a == b
+        case (.number(let a), .number(let b)): return a == b
+        case (.bool(let a), .bool(let b)): return a == b
+        case (.null, .null): return true
+        case (.list(let a), .list(let b)): return a == b
+        case (.dict(let a), .dict(let b)): return a == b
+        case (.lambda, .lambda): return true
+        default: return false
+        }
+    }
+}
+
 /// Builds a `Value` from an arbitrary Swift value.
 public enum ValueBuilder {
     /// Builds a value from `any`.
