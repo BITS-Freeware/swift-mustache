@@ -1,0 +1,94 @@
+import Foundation
+
+/// A Mustache value: anything a template can look up or render.
+///
+/// Values are built from `[String: Any]`, `Encodable` types or JSON. The
+/// `lambda` case is used by the optional `~lambdas` module.
+public enum Value {
+    case string(String)
+    case number(Double)
+    case bool(Bool)
+    case null
+    case list([Value])
+    case dict([String: Value])
+    case lambda((String) -> String)
+
+    /// True when this value is "falsey" per the spec: null, false, or an
+    /// empty list. Falsey values make a section render nothing and an
+    /// inverted section render its body.
+    public var isFalsey: Bool {
+        switch self {
+        case .null, .bool(false):
+            return true
+        case .list(let l):
+            return l.isEmpty
+        default:
+            return false
+        }
+    }
+
+    /// The string form used when rendering an unescaped value.
+    var renderText: String {
+        switch self {
+        case .string(let s): return s
+        case .number(let d): return Value.formatNumber(d)
+        case .bool(let b): return b ? "true" : "false"
+        case .null: return ""
+        case .list, .dict: return ""
+        case .lambda: return ""
+        }
+    }
+
+    /// Formats a number the way the spec expects: integers without a
+    /// fractional part, decimals with their shortest round-trip form.
+    static func formatNumber(_ d: Double) -> String {
+        if d == d.rounded() && abs(d) < 1e15 {
+            return String(Int64(d))
+        }
+        return String(d)
+    }
+}
+
+/// Builds a `Value` from an arbitrary Swift value.
+public enum ValueBuilder {
+    /// Builds a value from `any`.
+    ///
+    /// - `String` → `.string`
+    /// - `Int`, `Int32`, `Int64`, `UInt*`, `Double`, `Float` → `.number`
+    /// - `Bool` → `.bool`
+    /// - `NSNull` / `nil` → `.null`
+    /// - `[Any]` → `.list`
+    /// - `[String: Any]` → `.dict`
+    /// - anything else → its `String(describing:)` as `.string`
+    public static func build(_ any: Any) -> Value {
+        if let s = any as? String { return .string(s) }
+        if let b = any as? Bool { return .bool(b) }
+        // Swift integer types first (reliable on Linux and macOS).
+        if let i = any as? Int { return .number(Double(i)) }
+        if let i = any as? Int32 { return .number(Double(i)) }
+        if let i = any as? Int64 { return .number(Double(i)) }
+        if let i = any as? Int16 { return .number(Double(i)) }
+        if let i = any as? Int8 { return .number(Double(i)) }
+        if let i = any as? UInt { return .number(Double(i)) }
+        if let i = any as? UInt32 { return .number(Double(i)) }
+        if let i = any as? UInt64 { return .number(Double(i)) }
+        if let i = any as? UInt16 { return .number(Double(i)) }
+        if let i = any as? UInt8 { return .number(Double(i)) }
+        if let d = any as? Double { return .number(d) }
+        if let f = any as? Float { return .number(Double(f)) }
+        // NSNumber last: covers numbers coming from JSON or Obj-C bridging.
+        if let n = any as? NSNumber {
+            let type = String(cString: n.objCType)
+            let isInt = type == "c" || type == "i" || type == "s" || type == "l"
+                || type == "q" || type == "C" || type == "I" || type == "S"
+                || type == "L" || type == "Q"
+            return .number(isInt ? Double(n.intValue) : n.doubleValue)
+        }
+        if (any as? NSNull) != nil { return .null }
+        if let arr = any as? [Any] { return .list(arr.map { build($0) }) }
+        if let dict = any as? [String: Any] {
+            return .dict(dict.mapValues { build($0) })
+        }
+        return .string(String(describing: any))
+    }
+}
