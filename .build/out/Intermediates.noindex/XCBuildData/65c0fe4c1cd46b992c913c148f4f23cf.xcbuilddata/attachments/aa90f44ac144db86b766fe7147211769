@@ -1,0 +1,19 @@
+{
+  "" : {
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist9/work/Geist9/.build/out/Intermediates.noindex/Mustache.build/Debug/Mustache-t.build/Objects-normal/arm64/Mustache-primary.dia",
+    "emit-module-dependencies" : "/Users/agent/.hermes/profiles/geist9/work/Geist9/.build/out/Intermediates.noindex/Mustache.build/Debug/Mustache-t.build/Objects-normal/arm64/Mustache-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/agent/.hermes/profiles/geist9/work/Geist9/.build/out/Intermediates.noindex/Mustache.build/Debug/Mustache-t.build/Objects-normal/arm64/Mustache-primary-emit-module.dia",
+    "pch" : "/Users/agent/.hermes/profiles/geist9/work/Geist9/.build/out/Intermediates.noindex/Mustache.build/Debug/Mustache-t.build/Objects-normal/arm64/Mustache-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist9/work/Geist9/.build/out/Intermediates.noindex/Mustache.build/Debug/Mustache-t.build/Objects-normal/arm64/Mustache-primary.swiftdeps"
+  },
+  "/Users/agent/.hermes/profiles/geist9/work/Geist9/Sources/Mustache/Mustache.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist9/work/Geist9/.build/out/Intermediates.noindex/Mustache.build/Debug/Mustache-t.build/Objects-normal/arm64/Mustache.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist9/work/Geist9/.build/out/Intermediates.noindex/Mustache.build/Debug/Mustache-t.build/Objects-normal/arm64/Mustache.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist9/work/Geist9/.build/out/Intermediates.noindex/Mustache.build/Debug/Mustache-t.build/Objects-normal/arm64/Mustache.dia",
+    "index-unit-output-path" : "/Mustache.build/Debug/Mustache-t.build/Objects-normal/arm64/Mustache.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist9/work/Geist9/.build/out/Intermediates.noindex/Mustache.build/Debug/Mustache-t.build/Objects-normal/arm64/Mustache.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist9/work/Geist9/.build/out/Intermediates.noindex/Mustache.build/Debug/Mustache-t.build/Objects-normal/arm64/Mustache.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist9/work/Geist9/.build/out/Intermediates.noindex/Mustache.build/Debug/Mustache-t.build/Objects-normal/arm64/Mustache.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist9/work/Geist9/.build/out/Intermediates.noindex/Mustache.build/Debug/Mustache-t.build/Objects-normal/arm64/Mustache~partial.swiftmodule"
+  }
+}

@@ -1,0 +1,4 @@
+module Mustache {
+header "Mustache-Swift.h"
+export *
+}

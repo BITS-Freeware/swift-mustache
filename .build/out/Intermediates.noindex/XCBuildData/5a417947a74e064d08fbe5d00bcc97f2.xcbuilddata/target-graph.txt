@@ -1,0 +1,9 @@
+Target dependency graph (4 targets)
+Target 'AllExcludingTests' in project 'Aggregate'
+➜ Explicit dependency on target 'Mustache_MustacheTests' in project 'Mustache'
+➜ Explicit dependency on target 'Mustache-product' in project 'Mustache'
+➜ Explicit dependency on target 'Mustache' in project 'Mustache'
+Target 'Mustache-product' in project 'Mustache'
+➜ Explicit dependency on target 'Mustache' in project 'Mustache'
+Target 'Mustache' in project 'Mustache' (no dependencies)
+Target 'Mustache_MustacheTests' in project 'Mustache' (no dependencies)
