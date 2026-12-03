@@ -55,14 +55,14 @@ final class ParserTests: XCTestCase {
     func testSection() throws {
         XCTAssertEqual(
             try parse("{{#x}}body{{/x}}"),
-            [.section(name: "x", inverted: false, body: [.text("body")], line: 1, column: 1)]
+            [.section(name: "x", inverted: false, body: [.text("body")], bodyText: "body", line: 1, column: 1)]
         )
     }
 
     func testInvertedSection() throws {
         XCTAssertEqual(
             try parse("{{^x}}body{{/x}}"),
-            [.section(name: "x", inverted: true, body: [.text("body")], line: 1, column: 1)]
+            [.section(name: "x", inverted: true, body: [.text("body")], bodyText: "body", line: 1, column: 1)]
         )
     }
 
@@ -70,8 +70,8 @@ final class ParserTests: XCTestCase {
         XCTAssertEqual(
             try parse("{{#a}}{{#b}}x{{/b}}{{/a}}"),
             [.section(name: "a", inverted: false, body: [
-                .section(name: "b", inverted: false, body: [.text("x")], line: 1, column: 7),
-            ], line: 1, column: 1)]
+                .section(name: "b", inverted: false, body: [.text("x")], bodyText: "x", line: 1, column: 7),
+            ], bodyText: "{{#b}}x{{/b}}", line: 1, column: 1)]
         )
     }
 
@@ -87,10 +87,15 @@ final class ParserTests: XCTestCase {
     }
 
     func testSetDelimiters() throws {
-        // After the set-delimiter tag the new delimiters are used.
+        // After the set-delimiter tag the new delimiters are used. The tag is
+        // a structural node (it emits no output) that the renderer uses to
+        // track the active delimiters when re-parsing lambda output.
         XCTAssertEqual(
             try parse("{{=<% %>=}}<%x%>"),
-            [.variable(name: "x", escaped: true, line: 1, column: 12)]
+            [
+                .setDelimiters(open: "<%", close: "%>", line: 1, column: 1),
+                .variable(name: "x", escaped: true, line: 1, column: 12),
+            ]
         )
     }
 
@@ -101,7 +106,7 @@ final class ParserTests: XCTestCase {
                 .text("a"),
                 .variable(name: "x", escaped: true, line: 1, column: 2),
                 .text("b"),
-                .section(name: "y", inverted: false, body: [.text("c")], line: 1, column: 8),
+                .section(name: "y", inverted: false, body: [.text("c")], bodyText: "c", line: 1, column: 8),
                 .text("d"),
                 .partial(name: "f", indent: "", line: 1, column: 28),
             ]
@@ -120,7 +125,7 @@ final class ParserTests: XCTestCase {
             try parse("a\n{{#x}}\nb\n{{/x}}\nc"),
             [
                 .text("a\n"),
-                .section(name: "x", inverted: false, body: [.text("b\n")], line: 2, column: 1),
+                .section(name: "x", inverted: false, body: [.text("b\n")], bodyText: "b\n", line: 2, column: 1),
                 .text("c"),
             ]
         )

@@ -16,6 +16,13 @@ public struct Parser {
         let nodes = try p.parseNodes(closing: nil)
         return Template(nodes: nodes)
     }
+
+    /// Parses `text` with the given initial delimiters (used to re-parse
+    /// lambda output with the delimiters active at the lambda's position).
+    func parse(_ text: String, open: String, close: String) throws -> [Node] {
+        var p = ParseState(text: text, open: open, close: close)
+        return try p.parseNodes(closing: nil)
+    }
 }
 
 /// Mutable parse state: position, current delimiters and the text.
@@ -77,7 +84,7 @@ private struct ParseState {
         case variable(name: String, escaped: Bool, line: Int, column: Int)
         case partial(name: String, line: Int, column: Int)
         case comment
-        case setDelimiters(open: String, close: String)
+        case setDelimiters(open: String, close: String, line: Int, column: Int)
         case sectionStart(name: String, inverted: Bool, line: Int, column: Int)
         case endSection(name: String)
 
@@ -116,7 +123,8 @@ private struct ParseState {
                 throw fail("bad set-delimiter tag", at: tagStart)
             }
             i = closeIdx + close.count
-            return .setDelimiters(open: parts[0], close: parts[1])
+            let pos = position(at: tagStart)
+            return .setDelimiters(open: parts[0], close: parts[1], line: pos.line, column: pos.column)
         }
 
         // Read the tag content up to the closing delimiter.
@@ -237,16 +245,33 @@ private struct ParseState {
                     nodes.append(.partial(name: name, indent: standalone ? before : "", line: line, column: column))
                 case .comment:
                     break
-                case .setDelimiters(let o, let c):
+                case .setDelimiters(let o, let c, let line, let column):
                     open = o
                     close = c
+                    nodes.append(.setDelimiters(open: o, close: c, line: line, column: column))
                 case .sectionStart(let name, let inverted, let line, let column):
+                    let bodyStart = i
                     let body = try parseNodes(
                         closing: name,
                         sectionTag: inverted ? "{{^\(name)}}" : "{{#\(name)}}",
                         sectionStart: (line, column)
                     )
-                    nodes.append(.section(name: name, inverted: inverted, body: body, line: line, column: column))
+                    // bodyText is the raw text between the section tags, minus
+                    // the closing tag. After parseNodes returns, i is right
+                    // after the closing tag — and, when the closing tag was
+                    // standalone, also past the line ending the standalone
+                    // logic consumed. Strip the closing tag and any single
+                    // trailing line ending that follows it.
+                    let bodyEnd = i
+                    var bodyText = String(chars[bodyStart..<bodyEnd])
+                    let closeTag = open + "/" + name + close
+                    for suffix in [closeTag + "\r\n", closeTag + "\n", closeTag + "\r", closeTag] {
+                        if bodyText.hasSuffix(suffix) {
+                            bodyText = String(bodyText.dropLast(suffix.count))
+                            break
+                        }
+                    }
+                    nodes.append(.section(name: name, inverted: inverted, body: body, bodyText: bodyText, line: line, column: column))
                 case .endSection(let name):
                     if let closing {
                         if name == closing {

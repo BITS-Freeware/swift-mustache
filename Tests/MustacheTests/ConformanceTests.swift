@@ -32,11 +32,33 @@ final class ConformanceTests: XCTestCase {
             "Standalone Without Previous Line", "Standalone Without Newline",
             "Pair with Padding",
         ],
+        // M5: lambdas.
+        "~lambdas": ["*"],
     ]
 
     /// Swift equivalents of the lambda cases, keyed by test name, then by
-    /// the name the case's data uses for the lambda. Filled in M5.
-    static let lambdas: [String: [String: (String) -> String]] = [:]
+    /// the name the case's data uses for the lambda. Each closure mirrors the
+    /// upstream `!code` value for that case.
+    static let lambdas: [String: [String: (String) -> String]] = {
+        // "Multiple Calls" needs to count invocations across calls.
+        final class Counter {
+            private var n = 0
+            func next() -> Int { n += 1; return n }
+        }
+        let calls = Counter()
+        return [
+            "Interpolation": ["lambda": { _ in "world" }],
+            "Interpolation - Expansion": ["lambda": { _ in "{{planet}}" }],
+            "Interpolation - Alternate Delimiters": ["lambda": { _ in "|planet| => {{planet}}" }],
+            "Interpolation - Multiple Calls": ["lambda": { _ in String(calls.next()) }],
+            "Escaping": ["lambda": { _ in ">" }],
+            "Section": ["lambda": { text in text == "{{x}}" ? "yes" : "no" }],
+            "Section - Expansion": ["lambda": { text in text + "{{planet}}" + text }],
+            "Section - Alternate Delimiters": ["lambda": { text in text + "{{planet}} => |planet|" + text }],
+            "Section - Multiple Calls": ["lambda": { text in "__\(text)__" }],
+            "Inverted Section": ["lambda": { _ in "false" }],
+        ]
+    }()
 
     private struct SpecCase {
         let name: String
@@ -66,11 +88,28 @@ final class ConformanceTests: XCTestCase {
         }
     }
 
-    /// Renders one spec case through the real library API.
+    /// Renders one spec case through the real library API. Lambda cases carry
+    /// their code as `!code` objects (a dict with `__tag__: "code"`); those are
+    /// replaced with the Swift closures in `Self.lambdas` before rendering.
     private static func render(_ c: SpecCase) throws -> String {
         let template = try Template.parse(c.template)
         let partials = PartialResolver.dictionary(c.partials)
-        return try template.render(data: c.data, partials: partials)
+        return try template.render(data: substituteLambdas(c.data, for: c.name), partials: partials)
+    }
+
+    /// Replaces `!code` objects in `data` with the Swift closures for `name`.
+    /// Only top-level keys are considered (the spec's lambda cases put the
+    /// lambda at the top level).
+    private static func substituteLambdas(_ data: Any, for name: String) -> Any {
+        guard let dict = data as? [String: Any] else { return data }
+        var out = dict
+        for (key, value) in dict {
+            if let code = value as? [String: Any], code["__tag__"] as? String == "code",
+               let closure = Self.lambdas[name]?[key] {
+                out[key] = closure
+            }
+        }
+        return out
     }
 
     func testConformance() throws {

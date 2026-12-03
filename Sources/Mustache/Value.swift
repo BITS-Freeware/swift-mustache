@@ -112,6 +112,7 @@ public enum ValueBuilder {
         if let i = any as? UInt8 { return .number(Double(i)) }
         if let d = any as? Double { return .number(d) }
         if let f = any as? Float { return .number(Double(f)) }
+        if let l = any as? (String) -> String { return .lambda(l) }
         if (any as? NSNull) != nil { return .null }
         if let arr = any as? [Any] { return .list(arr.map { build($0) }) }
         if let dict = any as? [String: Any] {
