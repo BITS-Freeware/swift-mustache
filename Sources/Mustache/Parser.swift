@@ -1,0 +1,270 @@
+import Foundation
+
+/// Parses Mustache templates into a `Template` tree.
+///
+/// The parser is a single pass over the template text. It tracks line and
+/// column so parse errors can point at the offending tag.
+public struct Parser {
+    public init() {}
+
+    /// Parses `text` into a template tree.
+    ///
+    /// - Throws: `MustacheError.parse` with a 1-based line and column when a
+    ///   tag is unclosed, a section is not matched, or a delimiter tag is bad.
+    public func parse(_ text: String) throws -> Template {
+        var p = ParseState(text: text)
+        let nodes = try p.parseNodes(closing: nil)
+        return Template(nodes: nodes)
+    }
+}
+
+/// Mutable parse state: position, current delimiters and the text.
+private struct ParseState {
+    let chars: [Character]
+    var open: String
+    var close: String
+    var i: Int
+
+    init(text: String, open: String = "{{", close: String = "}}") {
+        self.chars = Array(text)
+        self.open = open
+        self.close = close
+        self.i = 0
+    }
+
+    func fail(_ message: String, at: Int? = nil) -> MustacheError {
+        let (line, column) = position(at: at ?? i)
+        return MustacheError.parse(message, line: line, column: column)
+    }
+
+    func failAt(_ message: String, line: Int, column: Int) -> MustacheError {
+        MustacheError.parse(message, line: line, column: column)
+    }
+
+    /// The 1-based (line, column) of the character at index `idx`.
+    func position(at idx: Int) -> (line: Int, column: Int) {
+        var l = 1, lastNewline = -1
+        for (k, c) in chars[0..<idx].enumerated() {
+            if c == "\n" { l += 1; lastNewline = k }
+        }
+        return (l, idx - lastNewline)
+    }
+
+    /// True if the text at `i` starts with `s`.
+    func at(_ s: String) -> Bool {
+        let a = Array(s)
+        guard i + a.count <= chars.count else { return false }
+        for k in 0..<a.count where chars[i + k] != a[k] { return false }
+        return true
+    }
+
+    /// Finds the next occurrence of `s` at or after `i`, or nil.
+    func indexOf(_ s: String) -> Int? {
+        let a = Array(s)
+        var j = i
+        while j + a.count <= chars.count {
+            var ok = true
+            for k in 0..<a.count where chars[j + k] != a[k] { ok = false; break }
+            if ok { return j }
+            j += 1
+        }
+        return nil
+    }
+
+    /// The classified tag at the current position (which must start with
+    /// `open`). Advances `i` past the tag.
+    enum Tag {
+        case variable(name: String, escaped: Bool, line: Int, column: Int)
+        case partial(name: String, line: Int, column: Int)
+        case comment
+        case setDelimiters(open: String, close: String)
+        case sectionStart(name: String, inverted: Bool, line: Int, column: Int)
+        case endSection(name: String)
+
+        /// Standalone tags may have their whole line removed.
+        var standaloneEligible: Bool {
+            switch self {
+            case .comment, .setDelimiters, .sectionStart, .endSection, .partial:
+                return true
+            case .variable:
+                return false
+            }
+        }
+    }
+
+    mutating func parseTag() throws -> Tag {
+        let tagStart = i
+        i += open.count
+        // Optional triple-stash / unescaped openers: {{{ or {{&.
+        var unescaped = false
+        if at("{") { i += 1; unescaped = true }
+        if at("&") { i += 1; unescaped = true }
+
+        // Set-delimiter tag: {{= ... =}}
+        if at("=") {
+            i += 1
+            guard let closeIdx = indexOf(close) else {
+                throw fail("unclosed set-delimiter tag", at: tagStart)
+            }
+            var content = String(chars[i..<closeIdx])
+            // The format is {{= NEW =}}; strip the trailing '='.
+            if content.hasSuffix("=") { content.removeLast() }
+            while content.first == " " || content.first == "\t" { content.removeFirst() }
+            while content.last == " " || content.last == "\t" { content.removeLast() }
+            let parts = content.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
+            guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else {
+                throw fail("bad set-delimiter tag", at: tagStart)
+            }
+            i = closeIdx + close.count
+            return .setDelimiters(open: parts[0], close: parts[1])
+        }
+
+        // Read the tag content up to the closing delimiter.
+        guard let closeIdx = indexOf(close) else {
+            throw fail("unclosed tag", at: tagStart)
+        }
+        let content = String(chars[i..<closeIdx])
+        i = closeIdx + close.count
+
+        // Triple-stash closer: }}}
+        if unescaped && at("}") { i += 1 }
+
+        let pos = position(at: tagStart)
+        let line = pos.line
+        let column = pos.column
+
+        // Classify the content.
+        var name = content
+        guard let first = name.first else {
+            throw fail("empty tag", at: tagStart)
+        }
+        switch first {
+        case "#":
+            name = String(name.dropFirst()).trimmingCharacters(in: .whitespaces)
+            guard !name.isEmpty else { throw fail("empty section name", at: tagStart) }
+            return .sectionStart(name: name, inverted: false, line: line, column: column)
+        case "^":
+            name = String(name.dropFirst()).trimmingCharacters(in: .whitespaces)
+            guard !name.isEmpty else { throw fail("empty section name", at: tagStart) }
+            return .sectionStart(name: name, inverted: true, line: line, column: column)
+        case "/":
+            let n = String(name.dropFirst()).trimmingCharacters(in: .whitespaces)
+            guard !n.isEmpty else { throw fail("empty closing tag", at: tagStart) }
+            return .endSection(name: n)
+        case "!":
+            return .comment
+        case ">":
+            let n = String(name.dropFirst()).trimmingCharacters(in: .whitespaces)
+            guard !n.isEmpty else { throw fail("empty partial name", at: tagStart) }
+            return .partial(name: n, line: line, column: column)
+        case "&":
+            name = String(name.dropFirst()).trimmingCharacters(in: .whitespaces)
+            guard !name.isEmpty else { throw fail("empty variable name", at: tagStart) }
+            return .variable(name: name, escaped: false, line: line, column: column)
+        default:
+            break
+        }
+        name = name.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { throw fail("empty tag", at: tagStart) }
+        return .variable(name: name, escaped: !unescaped, line: line, column: column)
+    }
+
+    /// Parses nodes until the closing tag matching `closing` (a section
+    /// name), or the end of the text when `closing` is nil.
+    ///
+    /// `sectionTag` and `sectionStart` describe the enclosing section and are
+    /// used only for the "unclosed section" error.
+    mutating func parseNodes(
+        closing: String?,
+        sectionTag: String? = nil,
+        sectionStart: (line: Int, column: Int)? = nil
+    ) throws -> [Node] {
+        var nodes: [Node] = []
+        var textStart = i
+
+        while i < chars.count {
+            if at(open) {
+                let tagStart = i
+                let tag = try parseTag()
+
+                // Standalone-line rule: a tag whose line contains only
+                // whitespace (and the tag) drops the whole line.
+                var lineStart = tagStart
+                while lineStart > 0 && chars[lineStart - 1] != "\n" { lineStart -= 1 }
+                let before = String(chars[lineStart..<tagStart])
+                let beforeIsWS = before.allSatisfy { $0 == " " || $0 == "\t" }
+                var j = i
+                var afterIsWS = true
+                while j < chars.count && chars[j] != "\n" && chars[j] != "\r" {
+                    if chars[j] != " " && chars[j] != "\t" { afterIsWS = false; break }
+                    j += 1
+                }
+                let atEnd = j >= chars.count
+                let standalone = beforeIsWS && afterIsWS
+                    && (at("\n") || at("\r\n") || atEnd) && tag.standaloneEligible
+
+                if standalone {
+                    if lineStart > textStart {
+                        nodes.append(.text(String(chars[textStart..<lineStart])))
+                    }
+                    if at("\r\n") { i += 2 } else if at("\n") { i += 1 }
+                } else {
+                    if tagStart > textStart {
+                        nodes.append(.text(String(chars[textStart..<tagStart])))
+                    }
+                }
+
+                switch tag {
+                case .variable(let name, let escaped, let line, let column):
+                    nodes.append(.variable(name: name, escaped: escaped, line: line, column: column))
+                case .partial(let name, let line, let column):
+                    nodes.append(.partial(name: name, line: line, column: column))
+                case .comment:
+                    break
+                case .setDelimiters(let o, let c):
+                    open = o
+                    close = c
+                case .sectionStart(let name, let inverted, let line, let column):
+                    let body = try parseNodes(
+                        closing: name,
+                        sectionTag: inverted ? "{{^\(name)}}" : "{{#\(name)}}",
+                        sectionStart: (line, column)
+                    )
+                    nodes.append(.section(name: name, inverted: inverted, body: body, line: line, column: column))
+                case .endSection(let name):
+                    if let closing {
+                        if name == closing {
+                            return Self.merge(nodes)
+                        }
+                        throw fail("mismatched closing tag {{/\(name)}}, expected {{/\(closing)}}", at: tagStart)
+                    }
+                    throw fail("unexpected closing tag {{/\(name)}}", at: tagStart)
+                }
+                textStart = i
+            } else {
+                i += 1
+            }
+        }
+
+        if i > textStart { nodes.append(.text(String(chars[textStart..<i]))) }
+        if let closing {
+            let tag = sectionTag ?? "{{#\(closing)}}"
+            let (l, c) = sectionStart ?? (1, 1)
+            throw failAt("unclosed section \(tag)", line: l, column: c)
+        }
+        return Self.merge(nodes)
+    }
+
+    /// Merges adjacent text nodes so the tree has no two text nodes in a row.
+    static func merge(_ nodes: [Node]) -> [Node] {
+        var out: [Node] = []
+        for n in nodes {
+            if case .text(let s) = n, case .text(let prev)? = out.last {
+                out[out.count - 1] = .text(prev + s)
+            } else {
+                out.append(n)
+            }
+        }
+        return out
+    }
+}
