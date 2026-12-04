@@ -1,13 +1,13 @@
 # Status
 
-- **Current milestone:** M8 (documentation and 0.1.0).
-- **Last done:** M8 docs (2026-12-04): README API guide with examples verified by `ReadmeExampleTests` (11 tests, kept as a permanent guard); `CHANGELOG.md` for 0.1.0. 82 tests pass. Waiting on CI before tagging `v0.1.0`.
-- **Next step:** once CI is green on the docs commit, tag `v0.1.0` and push the tag; then list "Move to BITS-Freeware" under Needs the Maintainer.
+- **Current milestone:** none — all milestones (M0–M8) complete.
+- **Last done:** M8 (2026-12-04): README API guide with examples verified by `ReadmeExampleTests` (11 tests, kept as a permanent guard); `CHANGELOG.md` for 0.1.0; 82 tests pass; CI green; tag `v0.1.0` pushed. swift-mustache is done.
+- **Next step:** nothing to build. Awaiting "Move to BITS-Freeware" (Needs the Maintainer).
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
 
-- Nothing yet.
+- Move to BITS-Freeware: the library is complete at `v0.1.0` (2026-12-04); Mahler decides when and how to move the repository.
 
 ## Log
 
@@ -23,3 +23,4 @@
 - 2026-12-04: M6 templates as values — `Template`/`Node` marked `Sendable`; `Printer` (stateful, tracks active delimiters) writes a parsed template back to text so the lossless grammar round-trips exactly (`print(parse(s)) == s`, incl. set-delimiter tags); `TemplateCache` (NSLock, parse-once, resolver-backed) is thread-safe; 1,000 seeded random templates round-trip and a test renders one template from 64 concurrent tasks; conformance 194/194; 71 tests pass; M6 complete.
 - 2026-12-04: M7 performance — `Bench` executable (200-row table template, 10,000 renders, release build, parse once, 100 warm-up); `scripts/bench.sh` records the numbers in `docs/PERF.md`; `scripts/check.sh` runs the benchmark in full mode and skips it with `--quick`; release: parse 41 us, render avg 266 us; 71 tests pass; M7 complete.
 - 2026-12-04: M8 docs — README API guide (install, quick start, data, interpolation, sections, inverted sections, comments, partials, dynamic partials, inheritance, lambdas, set delimiters, reuse, cache, performance); every example verified by `ReadmeExampleTests` (11 tests, kept as a guard); `CHANGELOG.md` for 0.1.0; 82 tests pass.
+- 2026-12-04: M8 release — CI green on the docs commit; annotated tag `v0.1.0` pushed; "Move to BITS-Freeware" listed under Needs the Maintainer; all milestones (M0–M8) complete.
