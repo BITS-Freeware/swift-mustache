@@ -10,7 +10,7 @@ Add the package to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Zyniker13/Geist9.git", from: "0.1.0"),
+    .package(url: "https://github.com/BITS-Freeware/swift-mustache.git", from: "0.1.0"),
 ],
 ```
 

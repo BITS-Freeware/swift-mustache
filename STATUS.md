@@ -7,7 +7,7 @@
 
 ## Needs the Maintainer
 
-- Move to BITS-Freeware: the library is complete at `v0.1.0` (2026-12-04); Mahler decides when and how to move the repository.
+- Nothing.
 
 ## Log
 
@@ -24,3 +24,4 @@
 - 2026-12-04: M7 performance — `Bench` executable (200-row table template, 10,000 renders, release build, parse once, 100 warm-up); `scripts/bench.sh` records the numbers in `docs/PERF.md`; `scripts/check.sh` runs the benchmark in full mode and skips it with `--quick`; release: parse 41 us, render avg 266 us; 71 tests pass; M7 complete.
 - 2026-12-04: M8 docs — README API guide (install, quick start, data, interpolation, sections, inverted sections, comments, partials, dynamic partials, inheritance, lambdas, set delimiters, reuse, cache, performance); every example verified by `ReadmeExampleTests` (11 tests, kept as a guard); `CHANGELOG.md` for 0.1.0; 82 tests pass.
 - 2026-12-04: M8 release — CI green on the docs commit; annotated tag `v0.1.0` pushed; "Move to BITS-Freeware" listed under Needs the Maintainer; all milestones (M0–M8) complete.
+- 2026-12-04: moved to BITS-Freeware/swift-mustache.
