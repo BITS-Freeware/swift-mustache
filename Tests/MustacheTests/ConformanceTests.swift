@@ -24,16 +24,18 @@ final class ConformanceTests: XCTestCase {
         "inverted": ["*"],
         "comments": ["*"],
         "partials": ["*"],
-        // All delimiters cases except the two that use partials (M4).
+        // All delimiters cases. The two that use partials were deferred to M4
+        // and now pass.
         "delimiters": [
             "Pair Behavior", "Special Characters", "Sections", "Inverted Sections",
             "Surrounding Whitespace", "Outlying Whitespace (Inline)",
             "Standalone Tag", "Indented Standalone Tag", "Standalone Line Endings",
             "Standalone Without Previous Line", "Standalone Without Newline",
-            "Pair with Padding",
+            "Pair with Padding", "Partial Inheritence", "Post-Partial Behavior",
         ],
         // M5: lambdas.
         "~lambdas": ["*"],
+        "~inheritance": ["*"],
     ]
 
     /// Swift equivalents of the lambda cases, keyed by test name, then by

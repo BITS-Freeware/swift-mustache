@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M5 (optional modules: lambdas, inheritance, dynamic names).
-- **Last done:** M5 lambdas (2026-12-03): lambda values re-parse their output — interpolation lambdas against the default `{{ }}` delimiters, section lambdas against the current delimiters; escaped interpolation escapes the whole rendered result. All 10 `~lambdas.json` cases pass; conformance 144/194 (the 50 remaining are inheritance + dynamic names, listed as expected failures).
-- **Next step:** M5 inheritance: `{{<name}}` (parent/include) and `{{$block}}...{{/block}}` blocks, then dynamic names (`{{>*name}}` / `{{>**name}}`).
+- **Last done:** M5 inheritance (2026-12-04): `{{<name}}` parents and `{{$block}}...{{/block}}` blocks (ADR 0006). Override reindent is done at the node level — each override node is rendered individually and only TEXT nodes are reindented, so nested blocks keep their own expansion-site indent. All 14 `~inheritance.json` cases pass. Also promoted the 2 delimiters cases that use partials (deferred to M4) to expected-passing. Conformance 173/194 (the 21 remaining are all dynamic-names, listed as expected failures).
+- **Next step:** M5 dynamic names: `{{>*name}}` / `{{>**name}}` (dynamic partials and names).
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
@@ -18,3 +18,4 @@
 - 2026-12-03: M3 — Renderer.swift (interpolation, sections, inverted sections, comments, set delimiters) and the standalone-line rule for LF/CRLF/CR; all 5 core spec files pass, conformance 122/194; check green locally.
 - 2026-12-03: M4 — Partials.swift (PartialResolver: dictionary/folder/closure) and partial rendering in Render.swift (standalone indentation via reindent, recursion depth limit 100); all 12 partials.json cases pass, conformance 134/194; check green locally.
 - 2026-12-03: fixed Linux CI build — `kCFBooleanTrue`/`kCFBooleanFalse` and `CFGetTypeID` are not exposed to Swift on Linux; detect a CFBoolean NSNumber by its char `objCType` ("c"/"C"), which JSON booleans and Swift `Bool` bridge to while JSON integers bridge to "q". CI green on ubuntu-latest + macos-latest.
+- 2026-12-04: M5 inheritance — `{{<name}}` parents + `{{$block}}` blocks (ADR 0006); node-level override reindent so nested blocks keep their own indent; all 14 `~inheritance.json` cases pass; promoted the 2 partial-using delimiters cases to expected-passing; conformance 173/194 (21 dynamic-names remain).

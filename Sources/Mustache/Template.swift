@@ -26,6 +26,33 @@ public enum Node: Equatable {
     /// The renderer emits nothing for this node; it only changes the
     /// delimiters used when re-parsing lambda output.
     case setDelimiters(open: String, close: String, line: Int, column: Int)
+    /// A block `{{$name}} ... {{/name}}` (inheritance module). `indent` is the
+    /// leading whitespace of the block's standalone line, used to re-indent an
+    /// override that replaces this block. `standalone` is true when the whole
+    /// `{{$name}}...{{/name}}` construct sits on a line by itself; only then is
+    /// an override re-indented (otherwise the `before` whitespace is already in
+    /// the emitted text and the override is inserted as-is). `bodyText` is the
+    /// raw body (minus the closing tag).
+    case block(
+        name: String,
+        body: [Node],
+        bodyText: String,
+        indent: String,
+        standalone: Bool,
+        line: Int,
+        column: Int
+    )
+    /// A parent `{{<name}} ... {{/name}}` (inheritance module): a parametric
+    /// partial. `indent` is the leading whitespace of the parent's standalone
+    /// line. `body` holds the child's blocks (the overrides).
+    case parent(
+        name: String,
+        body: [Node],
+        bodyText: String,
+        indent: String,
+        line: Int,
+        column: Int
+    )
     /// Lambdas are not a node: `{{&name}}` whose value is a lambda renders
     /// the lambda's output (M5), so no dedicated case is needed.
 }

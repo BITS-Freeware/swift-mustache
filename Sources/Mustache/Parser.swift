@@ -86,12 +86,16 @@ private struct ParseState {
         case comment
         case setDelimiters(open: String, close: String, line: Int, column: Int)
         case sectionStart(name: String, inverted: Bool, line: Int, column: Int)
+        /// A block start `{{$name}}` (inheritance module).
+        case blockStart(name: String, line: Int, column: Int)
+        /// A parent start `{{<name}}` (inheritance module).
+        case parentStart(name: String, line: Int, column: Int)
         case endSection(name: String)
 
         /// Standalone tags may have their whole line removed.
         var standaloneEligible: Bool {
             switch self {
-            case .comment, .setDelimiters, .sectionStart, .endSection, .partial:
+            case .comment, .setDelimiters, .sectionStart, .blockStart, .parentStart, .endSection, .partial:
                 return true
             case .variable:
                 return false
@@ -165,6 +169,14 @@ private struct ParseState {
             let n = String(name.dropFirst()).trimmingCharacters(in: .whitespaces)
             guard !n.isEmpty else { throw fail("empty partial name", at: tagStart) }
             return .partial(name: n, line: line, column: column)
+        case "$":
+            let n = String(name.dropFirst()).trimmingCharacters(in: .whitespaces)
+            guard !n.isEmpty else { throw fail("empty block name", at: tagStart) }
+            return .blockStart(name: n, line: line, column: column)
+        case "<":
+            let n = String(name.dropFirst()).trimmingCharacters(in: .whitespaces)
+            guard !n.isEmpty else { throw fail("empty parent name", at: tagStart) }
+            return .parentStart(name: n, line: line, column: column)
         case "&":
             name = String(name.dropFirst()).trimmingCharacters(in: .whitespaces)
             guard !name.isEmpty else { throw fail("empty variable name", at: tagStart) }
@@ -185,7 +197,8 @@ private struct ParseState {
     mutating func parseNodes(
         closing: String?,
         sectionTag: String? = nil,
-        sectionStart: (line: Int, column: Int)? = nil
+        sectionStart: (line: Int, column: Int)? = nil,
+        closingStandalone: Bool = true
     ) throws -> [Node] {
         var nodes: [Node] = []
         var textStart = i
@@ -205,6 +218,11 @@ private struct ParseState {
                     c == "\n" || c == "\r\n" || c == "\r"
                 }
                 var lineStart = tagStart
+                // Walk back to the start of the tag's line in the original
+                // text. This is unbounded (not limited to `contextStart`) so
+                // that a tag on the same line as an enclosing opening tag
+                // (e.g. `{{#x}} {{! c }}`) is correctly NOT standalone: the
+                // walk-back sees the opening tag and `beforeIsWS` is false.
                 while lineStart > 0 && !isLineEnding(chars[lineStart - 1]) { lineStart -= 1 }
                 let before = String(chars[lineStart..<tagStart])
                 // `before` holds the line content before the tag on the same
@@ -218,8 +236,15 @@ private struct ParseState {
                     j += 1
                 }
                 let atEnd = j >= chars.count
-                let standalone = beforeIsWS && afterIsWS
+                var standalone = beforeIsWS && afterIsWS
                     && (at("\n") || at("\r\n") || at("\r") || atEnd) && tag.standaloneEligible
+                // A block/parent closing tag is not standalone-eligible: the
+                // block/parent case manages its own line-ending handling (the
+                // line ending after the closing tag belongs to the enclosing
+                // text, not the construct).
+                if !closingStandalone, case .endSection = tag {
+                    standalone = false
+                }
 
                 if standalone {
                     if lineStart > textStart {
@@ -272,6 +297,95 @@ private struct ParseState {
                         }
                     }
                     nodes.append(.section(name: name, inverted: inverted, body: body, bodyText: bodyText, line: line, column: column))
+                case .blockStart(let name, let line, let column):
+                    let bodyStart = i
+                    let body = try parseNodes(closing: name, sectionTag: "{{$\(name)}}", sectionStart: (line, column), closingStandalone: false)
+                    let bodyEnd = i
+                    var bodyText = String(chars[bodyStart..<bodyEnd])
+                    let closeTag = open + "/" + name + close
+                    for suffix in [closeTag + "\r\n", closeTag + "\n", closeTag + "\r", closeTag] {
+                        if bodyText.hasSuffix(suffix) {
+                            bodyText = String(bodyText.dropLast(suffix.count))
+                            break
+                        }
+                    }
+                    // A block is standalone when the WHOLE construct
+                    // `{{$name}}...{{/name}}` sits on a line by itself: the
+                    // opening tag's line is whitespace-only before the tag,
+                    // and the closing tag is followed only by whitespace and
+                    // then a line ending (or end of text). This matches the
+                    // parent-tag rule and handles empty-body blocks
+                    // (`{{$b}}{{/b}}`), where the opening tag is immediately
+                    // followed by the closing tag (not a line ending). When
+                    // standalone, the opening tag's leading whitespace is the
+                    // block's indent, and the indent whitespace preceding the
+                    // opening tag is removed from the text before it. The
+                    // construct's own line ending is NOT consumed here (the
+                    // opening tag's line ending is part of the block body);
+                    // the renderer re-indents the override to the block's
+                    // indent, which reproduces the line ending.
+                    var blockStandalone = false
+                    if beforeIsWS {
+                        var k = i
+                        while k < chars.count && (chars[k] == " " || chars[k] == "\t") { k += 1 }
+                        let followedByLineEnd = at("\r\n") || at("\n") || at("\r") || k >= chars.count
+                        if followedByLineEnd {
+                            blockStandalone = true
+                        }
+                    }
+                    if blockStandalone, !before.isEmpty, case .text(let s)? = nodes.last, s.hasSuffix(before) {
+                        nodes[nodes.count - 1] = .text(String(s.dropLast(before.count)))
+                    }
+                    // The construct's own line ending (after the closing tag)
+                    // is the enclosing text's, not the construct's: the
+                    // construct's line ending is already inside the body (the
+                    // line ending after the opening tag, before the closing
+                    // tag). So it is never consumed here — consuming it would
+                    // drop the parent's trailing newline.
+                    nodes.append(.block(name: name, body: body, bodyText: bodyText, indent: before, standalone: blockStandalone, line: line, column: column))
+                case .parentStart(let name, let line, let column):
+                    let bodyStart = i
+                    let body = try parseNodes(closing: name, sectionTag: "{{<\(name)}}", sectionStart: (line, column), closingStandalone: false)
+                    let bodyEnd = i
+                    var bodyText = String(chars[bodyStart..<bodyEnd])
+                    let closeTag = open + "/" + name + close
+                    for suffix in [closeTag + "\r\n", closeTag + "\n", closeTag + "\r", closeTag] {
+                        if bodyText.hasSuffix(suffix) {
+                            bodyText = String(bodyText.dropLast(suffix.count))
+                            break
+                        }
+                    }
+                    // A parent is standalone when the WHOLE construct
+                    // `{{<name}}...{{/name}}` sits on a line by itself: the
+                    // opening tag's line is whitespace-only before the tag,
+                    // and the closing tag is followed only by whitespace and
+                    // then a line ending (or end of text). The opening and
+                    // closing tags need not be on separate lines. When
+                    // standalone, the opening tag's leading whitespace is the
+                    // parent's indent, the construct's own line ending is
+                    // dropped, and the indent whitespace preceding the opening
+                    // tag is removed from the text before it.
+                    var parentStandalone = false
+                    var parentIndent = ""
+                    if beforeIsWS {
+                        // The closing tag must be followed only by whitespace
+                        // and then a line ending (or end of text) for the
+                        // whole construct to be standalone.
+                        var k = i
+                        while k < chars.count && (chars[k] == " " || chars[k] == "\t") { k += 1 }
+                        let followedByLineEnd = at("\r\n") || at("\n") || at("\r") || k >= chars.count
+                        if followedByLineEnd {
+                            parentStandalone = true
+                            parentIndent = before
+                            // Consume the construct's line ending so the whole
+                            // standalone line is dropped.
+                            if at("\r\n") || at("\n") || at("\r") { i += 1 }
+                        }
+                    }
+                    if parentStandalone, !before.isEmpty, case .text(let s)? = nodes.last, s.hasSuffix(before) {
+                        nodes[nodes.count - 1] = .text(String(s.dropLast(before.count)))
+                    }
+                    nodes.append(.parent(name: name, body: body, bodyText: bodyText, indent: parentStandalone ? parentIndent : "", line: line, column: column))
                 case .endSection(let name):
                     if let closing {
                         if name == closing {
