@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M8 (documentation and 0.1.0).
-- **Last done:** M7 performance (2026-12-04): `Bench` executable target renders a 200-row table template 10,000 times (release build, parse once, 100 warm-up); `scripts/bench.sh` runs it and records the numbers in `docs/PERF.md`; `scripts/check.sh` full mode runs the benchmark, `--quick` skips it. Release numbers: parse 41 us, render avg 266 us (10,000 renders, 9,741-byte output). 71 tests pass. M7 complete.
-- **Next step:** M8 — README API guide with examples verified against the real API, `CHANGELOG.md`, tag `v0.1.0` (then list "Move to BITS-Freeware" under Needs the Maintainer).
+- **Last done:** M8 docs (2026-12-04): README API guide with examples verified by `ReadmeExampleTests` (11 tests, kept as a permanent guard); `CHANGELOG.md` for 0.1.0. 82 tests pass. Waiting on CI before tagging `v0.1.0`.
+- **Next step:** once CI is green on the docs commit, tag `v0.1.0` and push the tag; then list "Move to BITS-Freeware" under Needs the Maintainer.
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
@@ -22,3 +22,4 @@
 - 2026-12-04: M5 dynamic names — `{{>*name}}` dynamic partials (ADR 0007); parser strips one leading `*` and emits a `dynamicPartial` node; renderer resolves the dotted name once and renders the resulting partial; no double/composed dereferencing (both spec cases pass by natural lookup failure); all 21 `~dynamic-names.json` cases pass; conformance 194/194; M5 complete.
 - 2026-12-04: M6 templates as values — `Template`/`Node` marked `Sendable`; `Printer` (stateful, tracks active delimiters) writes a parsed template back to text so the lossless grammar round-trips exactly (`print(parse(s)) == s`, incl. set-delimiter tags); `TemplateCache` (NSLock, parse-once, resolver-backed) is thread-safe; 1,000 seeded random templates round-trip and a test renders one template from 64 concurrent tasks; conformance 194/194; 71 tests pass; M6 complete.
 - 2026-12-04: M7 performance — `Bench` executable (200-row table template, 10,000 renders, release build, parse once, 100 warm-up); `scripts/bench.sh` records the numbers in `docs/PERF.md`; `scripts/check.sh` runs the benchmark in full mode and skips it with `--quick`; release: parse 41 us, render avg 266 us; 71 tests pass; M7 complete.
+- 2026-12-04: M8 docs — README API guide (install, quick start, data, interpolation, sections, inverted sections, comments, partials, dynamic partials, inheritance, lambdas, set delimiters, reuse, cache, performance); every example verified by `ReadmeExampleTests` (11 tests, kept as a guard); `CHANGELOG.md` for 0.1.0; 82 tests pass.
