@@ -22,6 +22,11 @@ public enum Node: Equatable {
     /// whitespace of the partial's line when it is standalone; the renderer
     /// prepends it to every line of the partial's source before rendering.
     case partial(name: String, indent: String, line: Int, column: Int)
+    /// `{{>*name}}` (dynamic-names module). `name` is a dotted name resolved
+    /// once against the context at render time; the resulting string is the
+    /// partial name. `indent` is the leading whitespace of the tag's line when
+    /// it is standalone, used to re-indent the resolved partial's source.
+    case dynamicPartial(name: String, indent: String, line: Int, column: Int)
     /// `{{=<open> <close>=}}` — sets the delimiters for all subsequent tags.
     /// The renderer emits nothing for this node; it only changes the
     /// delimiters used when re-parsing lambda output.

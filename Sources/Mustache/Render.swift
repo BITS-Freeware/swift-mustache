@@ -108,6 +108,16 @@ enum Renderer {
         case .partial(let name, let indent, _, _):
             try renderPartial(name, indent: indent, context: context, partials: partials, depth: depth, delims: &delims, into: &out)
 
+        case .dynamicPartial(let name, let indent, _, _):
+            // Resolve the dotted name once against the context (like an
+            // interpolation tag). The result must be a string; that string
+            // is the partial name. A failed or non-string resolution
+            // renders nothing. No double-dereferencing: the resolved
+            // string is used as-is, not looked up again.
+            if case .string(let partialName)? = context.lookup(name) {
+                try renderPartial(partialName, indent: indent, context: context, partials: partials, depth: depth, delims: &delims, into: &out)
+            }
+
         case .block(let name, let body, let bodyText, let indent, let standalone, _, _):
             // A block renders its own body (the default content) unless an
             // override with the same name is in scope. An override replaces

@@ -83,6 +83,10 @@ private struct ParseState {
     enum Tag {
         case variable(name: String, escaped: Bool, line: Int, column: Int)
         case partial(name: String, line: Int, column: Int)
+        /// A dynamic partial `{{>*name}}` (dynamic-names module). The dotted
+        /// name is resolved once against the context; the resulting string
+        /// is the partial name.
+        case dynamicPartial(name: String, line: Int, column: Int)
         case comment
         case setDelimiters(open: String, close: String, line: Int, column: Int)
         case sectionStart(name: String, inverted: Bool, line: Int, column: Int)
@@ -95,7 +99,7 @@ private struct ParseState {
         /// Standalone tags may have their whole line removed.
         var standaloneEligible: Bool {
             switch self {
-            case .comment, .setDelimiters, .sectionStart, .blockStart, .parentStart, .endSection, .partial:
+            case .comment, .setDelimiters, .sectionStart, .blockStart, .parentStart, .endSection, .partial, .dynamicPartial:
                 return true
             case .variable:
                 return false
@@ -168,6 +172,14 @@ private struct ParseState {
         case ">":
             let n = String(name.dropFirst()).trimmingCharacters(in: .whitespaces)
             guard !n.isEmpty else { throw fail("empty partial name", at: tagStart) }
+            // A leading `*` marks a dynamic partial (dynamic-names module):
+            // the dotted name after the `*` is resolved once against the
+            // context; the resulting string is the partial name.
+            if n.hasPrefix("*") {
+                let dyn = String(n.dropFirst()).trimmingCharacters(in: .whitespaces)
+                guard !dyn.isEmpty else { throw fail("empty dynamic partial name", at: tagStart) }
+                return .dynamicPartial(name: dyn, line: line, column: column)
+            }
             return .partial(name: n, line: line, column: column)
         case "$":
             let n = String(name.dropFirst()).trimmingCharacters(in: .whitespaces)
@@ -268,6 +280,8 @@ private struct ParseState {
                     // leading whitespace so the renderer can re-indent the
                     // partial's source (the spec's "Standalone Indentation").
                     nodes.append(.partial(name: name, indent: standalone ? before : "", line: line, column: column))
+                case .dynamicPartial(let name, let line, let column):
+                    nodes.append(.dynamicPartial(name: name, indent: standalone ? before : "", line: line, column: column))
                 case .comment:
                     break
                 case .setDelimiters(let o, let c, let line, let column):

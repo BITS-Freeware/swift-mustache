@@ -36,6 +36,7 @@ final class ConformanceTests: XCTestCase {
         // M5: lambdas.
         "~lambdas": ["*"],
         "~inheritance": ["*"],
+        "~dynamic-names": ["*"],
     ]
 
     /// Swift equivalents of the lambda cases, keyed by test name, then by
