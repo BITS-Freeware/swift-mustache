@@ -315,29 +315,6 @@ enum Renderer {
         return ""
     }
 
-    /// Re-indents an override body to a block's expansion-site indent: drops a
-    /// leading newline, removes the definition-site indent from every line,
-    /// then prepends the target indent to every line. `keepTrailingNewline`
-    /// controls whether a trailing newline is preserved: it is kept for
-    /// non-standalone blocks (the override's newline is the only one) and
-    /// dropped for standalone blocks (the text after the block provides it).
-    static func reindentOverride(_ source: String, indent: String, keepTrailingNewline: Bool) -> String {
-        var s = source
-        if s.hasPrefix("\n") { s = String(s.dropFirst()) }
-        let hadTrailingNewline = s.hasSuffix("\n")
-        if hadTrailingNewline { s = String(s.dropLast()) }
-        let lines = s.components(separatedBy: "\n")
-        let def = definitionIndent(lines)
-        let stripped = lines.map { line -> String in
-            guard def > 0, line.count >= def else { return line }
-            let prefix = line.prefix(def)
-            guard prefix.allSatisfy({ $0 == " " || $0 == "\t" }) else { return line }
-            return String(line.dropFirst(def))
-        }
-        let result = stripped.map { indent + $0 }.joined(separator: "\n")
-        return (hadTrailingNewline && keepTrailingNewline) ? result + "\n" : result
-    }
-
     /// The definition-site indent of an override body: the leading whitespace
     /// of its first non-blank line.
     static func definitionIndent(_ lines: [String]) -> Int {
