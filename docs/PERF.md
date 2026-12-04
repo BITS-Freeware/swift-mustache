@@ -16,12 +16,13 @@ Benchmark: render a 200-row table template 10,000 times.
 mustache-bench
 rows: 200
 iterations: 10000
-parse: 41.0 us
-render total: 2.660 s
-render avg: 266.0 us
+parse: 43.0 us
+render total: 2.934 s
+render avg: 293.4 us
 output bytes: 9741
 ```
 <!-- latest-run:end -->
+
 
 
 
