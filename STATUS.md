@@ -1,8 +1,8 @@
 # Status
 
-- **Current milestone:** M7 (performance: benchmark + quick mode in check.sh).
-- **Last done:** M6 templates as values (2026-12-04): `Template`/`Node` are `Sendable`; `Printer` writes a parsed template back to text (stateful — tracks active delimiters, so set-delimiter tags and the tags after them round-trip exactly); `TemplateCache` is a thread-safe name-keyed cache (NSLock, parse-once). 1,000 seeded random templates round-trip exactly and a test renders one template from 64 concurrent tasks. Conformance 194/194; 71 tests pass. M6 complete.
-- **Next step:** M7 — a benchmark (render a 200-row table template 10,000 times; record the time in `docs/PERF.md`) with a quick mode in `scripts/check.sh`.
+- **Current milestone:** M8 (documentation and 0.1.0).
+- **Last done:** M7 performance (2026-12-04): `Bench` executable target renders a 200-row table template 10,000 times (release build, parse once, 100 warm-up); `scripts/bench.sh` runs it and records the numbers in `docs/PERF.md`; `scripts/check.sh` full mode runs the benchmark, `--quick` skips it. Release numbers: parse 41 us, render avg 266 us (10,000 renders, 9,741-byte output). 71 tests pass. M7 complete.
+- **Next step:** M8 — README API guide with examples verified against the real API, `CHANGELOG.md`, tag `v0.1.0` (then list "Move to BITS-Freeware" under Needs the Maintainer).
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
@@ -21,3 +21,4 @@
 - 2026-12-04: M5 inheritance — `{{<name}}` parents + `{{$block}}` blocks (ADR 0006); node-level override reindent so nested blocks keep their own indent; all 14 `~inheritance.json` cases pass; promoted the 2 partial-using delimiters cases to expected-passing; conformance 173/194 (21 dynamic-names remain).
 - 2026-12-04: M5 dynamic names — `{{>*name}}` dynamic partials (ADR 0007); parser strips one leading `*` and emits a `dynamicPartial` node; renderer resolves the dotted name once and renders the resulting partial; no double/composed dereferencing (both spec cases pass by natural lookup failure); all 21 `~dynamic-names.json` cases pass; conformance 194/194; M5 complete.
 - 2026-12-04: M6 templates as values — `Template`/`Node` marked `Sendable`; `Printer` (stateful, tracks active delimiters) writes a parsed template back to text so the lossless grammar round-trips exactly (`print(parse(s)) == s`, incl. set-delimiter tags); `TemplateCache` (NSLock, parse-once, resolver-backed) is thread-safe; 1,000 seeded random templates round-trip and a test renders one template from 64 concurrent tasks; conformance 194/194; 71 tests pass; M6 complete.
+- 2026-12-04: M7 performance — `Bench` executable (200-row table template, 10,000 renders, release build, parse once, 100 warm-up); `scripts/bench.sh` records the numbers in `docs/PERF.md`; `scripts/check.sh` runs the benchmark in full mode and skips it with `--quick`; release: parse 41 us, render avg 266 us; 71 tests pass; M7 complete.

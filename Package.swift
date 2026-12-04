@@ -12,6 +12,10 @@ let package = Package(
     ],
     targets: [
         .target(name: "Mustache"),
+        .executableTarget(
+            name: "Bench",
+            dependencies: ["Mustache"]
+        ),
         .testTarget(
             name: "MustacheTests",
             dependencies: ["Mustache"],
