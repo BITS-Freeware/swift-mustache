@@ -2,7 +2,7 @@
 ///
 /// Parsing is done once (`Template.init`); the tree is immutable and can be
 /// rendered any number of times.
-public enum Node: Equatable {
+public enum Node: Equatable, Sendable {
     /// Literal text, exactly as written in the template.
     case text(String)
     /// `{{name}}` (escaped) or `{{{name}}}` / `{{&name}}` (unescaped).
@@ -63,7 +63,7 @@ public enum Node: Equatable {
 }
 
 /// A parsed template.
-public struct Template: Equatable {
+public struct Template: Equatable, Sendable {
     public let nodes: [Node]
 
     init(nodes: [Node]) {

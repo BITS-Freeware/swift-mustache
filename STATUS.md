@@ -1,8 +1,8 @@
 # Status
 
-- **Current milestone:** M6 (templates as values: Sendable, thread-safe, cache, printer).
-- **Last done:** M5 dynamic names (2026-12-04): `{{>*name}}` dynamic partials (ADR 0007). Parser detects `*` prefix in `>` tags and emits a `dynamicPartial` node; renderer resolves the dotted name once via `context.lookup` and renders the resulting partial. No double-dereferencing or composed dereferencing (both spec cases pass by natural lookup failure). All 21 `~dynamic-names.json` cases pass. Conformance 194/194. M5 complete.
-- **Next step:** M6 — `Template` is `Sendable`; rendering is thread-safe; a template cache keyed by name; a printer that writes a parsed template back to text.
+- **Current milestone:** M7 (performance: benchmark + quick mode in check.sh).
+- **Last done:** M6 templates as values (2026-12-04): `Template`/`Node` are `Sendable`; `Printer` writes a parsed template back to text (stateful — tracks active delimiters, so set-delimiter tags and the tags after them round-trip exactly); `TemplateCache` is a thread-safe name-keyed cache (NSLock, parse-once). 1,000 seeded random templates round-trip exactly and a test renders one template from 64 concurrent tasks. Conformance 194/194; 71 tests pass. M6 complete.
+- **Next step:** M7 — a benchmark (render a 200-row table template 10,000 times; record the time in `docs/PERF.md`) with a quick mode in `scripts/check.sh`.
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
@@ -20,3 +20,4 @@
 - 2026-12-03: fixed Linux CI build — `kCFBooleanTrue`/`kCFBooleanFalse` and `CFGetTypeID` are not exposed to Swift on Linux; detect a CFBoolean NSNumber by its char `objCType` ("c"/"C"), which JSON booleans and Swift `Bool` bridge to while JSON integers bridge to "q". CI green on ubuntu-latest + macos-latest.
 - 2026-12-04: M5 inheritance — `{{<name}}` parents + `{{$block}}` blocks (ADR 0006); node-level override reindent so nested blocks keep their own indent; all 14 `~inheritance.json` cases pass; promoted the 2 partial-using delimiters cases to expected-passing; conformance 173/194 (21 dynamic-names remain).
 - 2026-12-04: M5 dynamic names — `{{>*name}}` dynamic partials (ADR 0007); parser strips one leading `*` and emits a `dynamicPartial` node; renderer resolves the dotted name once and renders the resulting partial; no double/composed dereferencing (both spec cases pass by natural lookup failure); all 21 `~dynamic-names.json` cases pass; conformance 194/194; M5 complete.
+- 2026-12-04: M6 templates as values — `Template`/`Node` marked `Sendable`; `Printer` (stateful, tracks active delimiters) writes a parsed template back to text so the lossless grammar round-trips exactly (`print(parse(s)) == s`, incl. set-delimiter tags); `TemplateCache` (NSLock, parse-once, resolver-backed) is thread-safe; 1,000 seeded random templates round-trip and a test renders one template from 64 concurrent tasks; conformance 194/194; 71 tests pass; M6 complete.
